@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="-200 -460 400 500">
+  <!-- Red, a stick figure, drawn about its own origin: its feet stand on y 0 (character.toml, origin). The parts with
+       an id are the ones the kit moves, swaps or shows; character.toml says which does what. A part hidden here
+       (display="none") is only hidden in an editor: the kit shows it when the strip calls for it. -->
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#bfe3ff" stop-opacity="0.9"/><stop offset="1" stop-color="#bfe3ff" stop-opacity="0"/></radialGradient>
+    <clipPath id="screen" clipPathUnits="userSpaceOnUse"><rect x="-15" y="-25" width="30" height="50" rx="3"/></clipPath>
+  </defs>
+  <ellipse cx="0" cy="0" rx="70" ry="10" fill="#000" opacity="0.2"/>
+  <line id="leg-left" x1="0" y1="-150" x2="-40" y2="-4" stroke="#d63a2a" stroke-width="10" stroke-linecap="round"/>
+  <line id="leg-right" x1="0" y1="-150" x2="40" y2="-4" stroke="#d63a2a" stroke-width="10" stroke-linecap="round"/>
+  <g id="rise">
+    <g id="arm-back">
+      <line x1="0" y1="-300" x2="-55" y2="-195" stroke="#d63a2a" stroke-width="10" stroke-linecap="round"/>
+    </g>
+    <line x1="0" y1="-330" x2="0" y2="-140" stroke="#d63a2a" stroke-width="10" stroke-linecap="round"/>
+    <g id="head">
+      <g id="face">
+        <circle cx="0" cy="-380" r="50" fill="#ffffff" stroke="#d63a2a" stroke-width="10"/>
+        <g id="look">
+          <circle id="eye-left" cx="-17" cy="-390" r="6" fill="#161616"/>
+          <circle id="eye-right" cx="17" cy="-390" r="6" fill="#161616"/>
+          <g id="mouth-smile">
+            <path d="M-20 -366 Q0 -350 20 -366" fill="none" stroke="#161616" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <g id="mouth-grin" display="none">
+            <path d="M-22 -368 Q0 -340 22 -368 Z" fill="#161616" stroke="#161616" stroke-width="3" stroke-linejoin="round"/>
+          </g>
+          <g id="mouth-straight" display="none">
+            <line x1="-18" y1="-361" x2="18" y2="-361" stroke="#161616" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <g id="mouth-frown" display="none">
+            <path d="M-20 -354 Q0 -370 20 -354" fill="none" stroke="#161616" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <circle id="face-glow" cx="0" cy="-372" r="60" fill="url(#glow)" display="none"/>
+        </g>
+      </g>
+    </g>
+    <g id="arm-front">
+      <line id="arm-front-line" x1="0" y1="-300" x2="60" y2="-230" stroke="#d63a2a" stroke-width="10" stroke-linecap="round"/>
+      <g id="phone" transform="translate(60 -230)">
+        <g id="phone-front">
+          <rect x="-19" y="-37" width="38" height="62" rx="6" fill="#222222"/>
+          <rect x="-15" y="-31" width="30" height="50" rx="3" fill="#dff1ff"/>
+          <g transform="translate(0 -6)" clip-path="url(#screen)">
+            <g id="phone-rows">
+              <rect x="-11" y="-23" width="16" height="5" rx="2" fill="#7fa6c9"/>
+              <rect x="-11" y="-13" width="22" height="5" rx="2" fill="#7fa6c9"/>
+              <rect x="-11" y="-3" width="22" height="5" rx="2" fill="#7fa6c9"/>
+              <rect x="-11" y="7" width="16" height="5" rx="2" fill="#7fa6c9"/>
+              <rect x="-11" y="17" width="22" height="5" rx="2" fill="#7fa6c9"/>
+              <rect x="-11" y="27" width="22" height="5" rx="2" fill="#7fa6c9"/>
+              <rect x="-11" y="37" width="16" height="5" rx="2" fill="#7fa6c9"/>
+            </g>
+          </g>
+        </g>
+        <g id="phone-back" display="none">
+          <rect x="-19" y="-37" width="38" height="62" rx="6" fill="#3a3f45" stroke="#161616" stroke-width="2"/>
+          <circle cx="8" cy="-27" r="5" fill="#0b0f12"/>
+          <circle id="phone-flash" cx="8" cy="-27" r="18" fill="#ffffff" display="none"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

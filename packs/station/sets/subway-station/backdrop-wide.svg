@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2276" height="1280" viewBox="0 0 2276 1280">
+  <!-- The subway station behind the wide stage (2276 x 1280): tiled wall, top bar, platform floor, the yellow line along the platform's edge (painted for the people on the platform, so from the tracks it reads upside down). The scene stands at x 598. -->
+  <defs>
+    <pattern id="tiles" width="60" height="30" patternUnits="userSpaceOnUse">
+      <rect width="60" height="30" fill="#5d6a70"/><rect x="1" y="1" width="58" height="28" fill="#6b7980"/>
+    </pattern>
+  </defs>
+  <rect width="2276" height="1280" fill="url(#tiles)"/>
+  <rect x="0" y="0" width="2276" height="70" fill="#3b4448"/>
+  <rect x="0" y="1040" width="2276" height="240" fill="#4a5256"/>
+  <rect x="0" y="1214" width="2276" height="48" fill="#e8c63a"/>
+  <text x="378" y="1249" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-weight="700" font-size="30" fill="#2b2b2b" text-anchor="middle" letter-spacing="3" transform="rotate(180 378 1238)">Stand Behind The Line</text>
+  <text x="1138" y="1249" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-weight="700" font-size="30" fill="#2b2b2b" text-anchor="middle" letter-spacing="3" transform="rotate(180 1138 1238)">Stand Behind The Line</text>
+  <text x="1898" y="1249" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-weight="700" font-size="30" fill="#2b2b2b" text-anchor="middle" letter-spacing="3" transform="rotate(180 1898 1238)">Stand Behind The Line</text>
+</svg>

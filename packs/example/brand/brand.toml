@@ -1,0 +1,8 @@
+# The example brand: its site, where every QR code in a strip goes, and its tag (the strip script's TAG). Put your own
+# brand in a pack of your own, in place of this one.
+name = "Your Brand"
+site = "https://example.com"
+
+[tag]
+part = "tag"                    # in brand.svg
+pivot = [540, 1132]             # it pops in from here, and turns about it

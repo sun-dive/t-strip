@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <!-- The subway station behind the vertical stage (1080 x 1920): tiled wall, top bar, platform floor, the yellow line along the platform's edge (painted for the people on the platform, so from the tracks it reads upside down), the edge itself and the track pit. -->
+  <defs>
+    <pattern id="tiles" width="60" height="30" patternUnits="userSpaceOnUse">
+      <rect width="60" height="30" fill="#5d6a70"/><rect x="1" y="1" width="58" height="28" fill="#6b7980"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#tiles)"/>
+  <rect x="0" y="0" width="1080" height="70" fill="#3b4448"/>
+  <rect x="0" y="1040" width="1080" height="880" fill="#4a5256"/>
+  <rect x="0" y="1440" width="1080" height="48" fill="#e8c63a"/>
+  <text x="540" y="1475" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-weight="700" font-size="30" fill="#2b2b2b" text-anchor="middle" letter-spacing="3" transform="rotate(180 540 1464)">Stand Behind The Line</text>
+  <rect x="0" y="1488" width="1080" height="14" fill="#6d7277"/>
+  <rect x="0" y="1502" width="1080" height="418" fill="#15181a"/>
+  <rect x="0" y="1690" width="1080" height="12" fill="#8a8f93"/>
+  <rect x="0" y="1828" width="1080" height="12" fill="#8a8f93"/>
+</svg>

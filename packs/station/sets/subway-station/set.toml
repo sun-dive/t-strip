@@ -1,0 +1,47 @@
+# A subway station: a tiled wall, the platform and its yellow line, a name sign, a departures board, a clock, and
+# commuters doom scrolling at the wall.
+name = "subway station"         # what a strip script calls it (SET)
+scene = "scene.svg"             # the furniture, in the scene
+bubbles_below = 80              # no bubble above this: the station's top bar
+
+[backdrops]                     # drawn behind everything, one to each stage's whole size
+panel = "backdrop-panel.svg"
+vertical = "backdrop-vertical.svg"
+wide = "backdrop-wide.svg"
+
+# The strip script's words for this set, before a scene's first beat. A board line and the clock can also change
+# during a scene. A part's keep_clear is a box no bubble may cover: left, top, right, bottom.
+
+[words.SIGN]                    # SIGN  EXAMPLE
+kind = "text"
+name = "station sign"
+part = "sign"
+width = 390                     # px the words may take, their letter spacing included
+keep_clear = [50, 95, 480, 161]
+
+[words.BOARD]                   # BOARD  EXPRESS     08:00  (two spaces split its columns)
+kind = "board"
+name = "departures board"
+lines = [["board-1", "board-1-right"], ["board-2", "board-2-right"]]   # each line: its left column, its right
+width = 360                     # px a line may take, its columns together...
+gap = 18                        # ...and this much between them
+keep_clear = [50, 185, 450, 305]
+
+[words.CLOCK]                   # CLOCK  7:58
+kind = "clock"
+name = "station clock"
+part = "clock"                  # shown only when the strip gives a time
+hour = "clock-hour"
+minute = "clock-minute"
+centre = [550, 128]             # the hands turn about this
+keep_clear = [503, 81, 597, 175]
+
+[words.CROWD]                   # CROWD  4
+kind = "crowd"
+name = "commuters"
+figure = "commuter"             # in scene.svg's defs, drawn about its feet at y 170
+light = "commuter-light"        # drawn over each figure, flickering as its phone's screen changes
+feet = 170
+scale = 1.8                     # as tall as a vending machine
+places = [[300, 0.75], [70, 1], [430, 1], [590, 1]]    # x and opacity, furthest back first
+sides = [[-110, 1], [-300, 0.85], [-490, 1], [1170, 0.85], [1360, 1], [1550, 0.85]]   # more, beside a wide stage

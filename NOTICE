@@ -1,0 +1,52 @@
+t-strip
+Copyright 2026 sun-dive
+
+The kit's own code, its example packs and its example strip are licensed under the MIT License. See LICENSE.
+Third-party parts are NOT covered by it: what the kit carries, who owns it, and under what terms is recorded below.
+Nothing here is fetched at run time; each part sits in this folder with its licence.
+
+----------------------------------------------------------------------
+Third-party software
+----------------------------------------------------------------------
+
+This product includes the QR Code generator library (Python).
+
+  vendor/qrcodegen.py
+  Copyright (c) Project Nayuki (https://www.nayuki.io/page/qr-code-generator-library)
+  Licensed under the MIT License. The full text is in the file's own header.
+
+  Used for: every QR code a strip draws (qr.py).
+
+This product includes jsQR.
+
+  test/vendor/jsQR.js, version 1.4.0, the released file unchanged
+  Copyright (c) Cosmo Wolfe (https://github.com/cozmo/jsQR)
+  Licensed under the Apache License, Version 2.0. The full text is in
+  test/vendor/LICENSE-jsQR.txt.
+
+  Used for: the QR check only (test/check_qr.py), decoding the codes the kit
+  draws. It is never part of a strip.
+
+----------------------------------------------------------------------
+Fonts
+----------------------------------------------------------------------
+
+The station pack (packs/station/fonts/) and the example pack
+(packs/example/fonts/) carry the fonts their drawings name, the files unchanged:
+
+  Liberation Sans Bold, version 2.1.5
+  Digitized data copyright (c) 2010 Google Corporation, with Reserved Font
+  Arimo, Tinos and Cousine. Copyright (c) 2012 Red Hat, Inc., with Reserved
+  Font Name Liberation.
+  Licensed under the SIL Open Font License, Version 1.1. The full text is in
+  packs/station/fonts/LICENSE-Liberation.txt and packs/example/fonts/.
+
+  DejaVu Sans Mono and DejaVu Sans Mono Bold, version 2.37
+  Fonts are (c) Bitstream; DejaVu changes are in the public domain.
+  Glyphs imported from Arev fonts are (c) Tavmjong Bah.
+  Licensed under the Bitstream Vera Fonts licence and the Arev Fonts
+  licence. The full text is in packs/station/fonts/LICENSE-DejaVu.txt and
+  packs/example/fonts/.
+
+  Used for: the station's name sign, departures board and platform line; the
+  example cast's speech bubbles, Blue's sign and the example brand's label.

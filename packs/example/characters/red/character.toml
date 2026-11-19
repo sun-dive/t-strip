@@ -1,0 +1,118 @@
+# Red, a stick figure in red: it walks in, waves as it talks, holds a phone, scrolls on it and scans codes with it.
+name = "RED"                    # what a strip script calls it
+caption = "Red"                 # what its captions call it
+origin = [0, 0]                 # the point of character.svg that stands on its spot, on the floor
+
+[bubble]                        # round, with a red edge
+style = "round"
+font = "Liberation Sans, Arial, Helvetica, sans-serif"
+ink = "#161616"
+fill = "#ffffff"
+edge = "#d63a2a"
+above = 458                     # its bubbles end this far above the floor: just above its head
+aim = 0                         # their tails point here, from its spot: its head
+
+[voice]                         # two-tone Morse: every symbol one length, the pitch tells dot from dash
+style = "two-tone"
+unit = 0.07                     # seconds, a symbol
+high = 700                      # Hz, a dot
+low = 470                       # Hz, a dash
+gain = 0.085
+release = 0.02                  # seconds, each tone's fall
+
+[faces]                         # a strip's words for its faces, and the part each shows; one at a time
+smile = "mouth-smile"
+"big smile" = "mouth-grin"
+"straight face" = "mouth-straight"
+frown = "mouth-frown"
+
+[same]                          # other words for a face
+smiles = "smile"
+frowns = "frown"
+
+[props]                         # what a strip can give it to hold, and its part
+phone = "phone"
+
+[rig]                           # the parts that move, and the points they turn about
+rise = "rise"                   # rises off its legs: breathing, talking, walking
+feet = ["leg-left", "leg-right"]
+head = "head"                   # tilts about its neck
+neck = [0, -330]
+face = "face"                   # bows over its phone
+look = "look"                   # its eyes and mouth slide the way it faces...
+look_by = 8                     # ...this far, facing fully one way
+eyes = ["eye-left", "eye-right"]   # circles: they blink, and drop to its phone
+arm = "arm-front"               # waves and reaches
+shoulder = [0, -300]
+reach = "arm-front-line"        # a line from the shoulder to the hand
+hand = [60, -230]               # where the hand rests
+held = "phone"                  # in the hand, wherever it goes
+other_arm = "arm-back"          # swings
+other_shoulder = [0, -300]
+
+[motion]                        # how it moves: px, degrees, seconds
+breathe = 3                     # it rises and falls...
+breathe_every = 1.8
+drift = 2                       # ...and its head drifts
+drift_every = 2.5
+talk_rate = 1.2                 # speaking, it bobs and nods this many times a second...
+talk_bob = 3
+talk_nod = 6
+talk_wave = 20                  # ...waves its front arm...
+talk_wave_every = 0.7
+talk_swing = 8                  # ...and swings the other
+talk_swing_every = 1.0
+listen_tilt = 8                 # listening, its head tilts toward the speaker
+listen_wobble = 2
+listen_every = 1.7
+stride = 0.5                    # walking: seconds for two steps
+step = 12                       # each leg lifts
+walk_bob = 4
+walk_nod = 3
+walk_swing = 16
+walk_wave = -10
+
+[moves]                         # what a strip can say it does as it is placed
+"walks in" = "walk in"          # walks onto its spot before the first beat
+
+[actions."walks to blue"]
+move = "walk to"
+to = "BLUE"
+beside = -200                   # it stops this far from Blue's spot, in reach of its sign
+takes = 1.8
+
+[actions."turns to blue"]
+move = "turn to"
+to = "BLUE"
+takes = 0.5
+
+[actions."scans the code"]
+move = "scan"
+to = "BLUE"
+point = "code"                  # the code on Blue's sign
+hand = [-8, 27]                 # the hand, from that point, so the phone's camera is over it
+reach = 0.5                     # seconds to reach it
+show = { "phone-front" = "phone-back" }   # the phone turned round: its back to us
+flash = "phone-flash"           # the camera's flash, and the sound...
+flash_at = 0.3                  # ...this long after the hand arrives
+flash_for = 0.25
+sound = "scan"
+takes = 1.8
+
+[actions.scrolls]
+move = "scroll"
+hand = [24, -292]               # the phone held up in front of its face
+bow = 8                         # px its face bows over the phone
+drop = 3                        # px its eyes drop to it
+glow = "face-glow"              # its face lit by the screen
+glow_by = 0.5
+screen = "phone-rows"           # the screen's rows scroll by...
+rows = 10                       # ...px apart...
+speed = 40                      # ...this many px a second
+ease = 0.4                      # seconds to bow over the phone
+takes = 0.6
+
+[sounds.scan]                   # a phone reading a code: two short high blips
+tones = [[0, 0.06, 1500], [0.11, 0.06, 1500]]   # start, length (seconds), pitch (Hz)
+gain = 0.05
+release = 0.01

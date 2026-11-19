@@ -1,0 +1,62 @@
+# Blue, a stick figure in blue: it stands holding a sign with a QR code, and opens its mouth as it speaks.
+name = "BLUE"                   # what a strip script calls it
+caption = "Blue"                # what its captions call it
+origin = [0, 0]                 # the point of character.svg that stands on its spot, on the floor
+must_show_face = true           # a strip must say which face it shows
+
+[bubble]                        # square, blue on pale blue
+style = "square"
+font = "DejaVu Sans Mono, monospace"
+ink = "#1b3fa0"
+fill = "#eaf2ff"
+edge = "#2f6bd0"
+above = 458                     # its bubbles end this far above the floor: just above its head
+aim = 0                         # their tails point here, from its spot: its head
+
+[voice]                         # Morse on one flat tone: a dash three dots long
+style = "morse"
+unit = 0.055                    # seconds, a dot
+pitch = 520                     # Hz
+gain = 0.075
+release = 0.008                 # seconds, each tone's fall
+
+[faces]                         # a strip's words for its faces, and the part each shows; one at a time
+smile = "mouth-smile"
+"straight face" = "mouth-straight"
+frown = "mouth-frown"
+
+[same]                          # other words for a face
+smiles = "smile"
+frowns = "frown"
+
+[speaking]                      # while its voice sounds, the second part shows in place of the first: its mouth opens
+mouth-smile = "mouth-smile-open"
+mouth-straight = "mouth-straight-open"
+mouth-frown = "mouth-frown-open"
+
+[rig]                           # the parts that move, and the points they turn about
+rise = "rise"                   # rises off its legs as it breathes and talks
+head = "head"                   # tilts about its neck
+neck = [0, -330]
+face = "face"
+look = "look"
+look_by = 8
+eyes = ["eye-left", "eye-right"]   # circles: they blink
+
+[motion]                        # how it moves: px, degrees, seconds; it never waves or walks
+breathe = 2
+breathe_every = 2.1
+drift = 2
+drift_every = 2.9
+talk_rate = 1.1
+talk_bob = 3
+talk_nod = 5
+listen_tilt = 7
+listen_wobble = 2
+listen_every = 1.9
+
+[points]                        # points others reach for, on a part
+code = { at = [-105, -258], on = "sign" }   # the code's centre
+
+[qr]                            # each part a box where the kit draws a QR code to the brand's site, in the box's fill
+codes = ["sign-code"]

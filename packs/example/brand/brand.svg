@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1280" viewBox="0 0 1080 1280">
+  <!-- The brand's tag, drawn where it lies in the scene (1080 x 1280): a plain label on the platform, below the cast,
+       clear of their feet and the yellow line. It pops in from its middle and wobbles as it settles. -->
+  <g id="tag">
+    <rect x="370" y="1076" width="340" height="112" rx="14" fill="#fafafa" stroke="#161616" stroke-width="5"/>
+    <text x="540" y="1132" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-weight="700" font-size="42" fill="#161616" text-anchor="middle" letter-spacing="3">YOUR BRAND</text>
+    <text x="540" y="1168" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-weight="700" font-size="24" fill="#3b3b3b" text-anchor="middle">example.com</text>
+  </g>
+</svg>

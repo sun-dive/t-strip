@@ -1,0 +1,4 @@
+__pycache__/
+# what the example builds: everything in example/ but its strip script
+example/*
+!example/strip.txt

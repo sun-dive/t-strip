@@ -1,0 +1,39 @@
+STRIP 1   hello
+
+# The kit's own packs: the subway station, and two stick figures with a plain brand.
+PACK      station
+PACK      example
+
+# Scene 1: Red walks in; Blue holds a sign with a code on it.
+IMAGE 1
+SET       subway station
+SIGN      EXAMPLE
+BOARD     EXPRESS     08:00
+BOARD     PLATFORM 1  ON TIME
+CLOCK     7:58
+CROWD     4
+BLUE      right, smile
+RED       left, phone, smile, walks in
+RED:      Hello!
+BLUE:     Scan the code / to begin.
+RED       walks to blue
+RED       turns to blue
+RED       scans the code
+
+# Scene 2: Red reads what the code gave it, while the minutes pass.
+IMAGE 2
+SET       subway station
+SIGN      EXAMPLE
+BOARD     EXPRESS     08:00
+BOARD     PLATFORM 1  ON TIME
+CLOCK     7:58
+CROWD     4
+BLUE      right, smile
+RED       left, phone, smile
+RED       scrolls
+CLOCK     8:06
+BOARD     PLATFORM 1  BOARDING
+RED:      It works!
+RED       big smile
+BLUE:     Now write your own.
+TAG
