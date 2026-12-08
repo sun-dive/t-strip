@@ -50,3 +50,20 @@ The station pack (packs/station/fonts/) and the example pack
 
   Used for: the station's name sign, departures board and platform line; the
   example cast's speech bubbles, Blue's sign and the example brand's label.
+
+The news kit (news/fonts/) carries the fonts its graphics draw with, the files
+unchanged:
+
+  Open Sans Light, Open Sans Bold and Open Sans ExtraBold, version 3.003
+  Copyright 2020 The Open Sans Project Authors
+  (https://github.com/googlefonts/opensans).
+  Licensed under the SIL Open Font License, Version 1.1. The full text is in
+  news/fonts/LICENSE-OpenSans.txt.
+
+  DejaVu Serif Bold, version 2.37
+  Fonts are (c) Bitstream; DejaVu changes are in the public domain.
+  Licensed under the Bitstream Vera Fonts licence. The full text is in
+  news/fonts/LICENSE-DejaVu.txt.
+
+  Used for: the news graphics' text (the lower third, the figures bar, the
+  captions) and the end card's line.

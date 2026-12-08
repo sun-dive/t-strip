@@ -21,6 +21,8 @@ Code can read it and turn an idea into a strip; a strip script can also be writt
 
 Fonts need no installing: each pack carries its own, and the kit draws with no others.
 
+The news-video kit in `news/` needs more (numpy, PyTorch, Kokoro): see `news/README.md`.
+
 - Debian, Ubuntu: `sudo apt install python3 librsvg2-bin ffmpeg`
 - Arch: `sudo pacman -S python librsvg ffmpeg`
 - macOS (Homebrew): `brew install python librsvg ffmpeg`
