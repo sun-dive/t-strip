@@ -6,7 +6,7 @@ usage: python3 news/build.py plan <day dir> [--format short] [--waxp-usd P]
 plan speaks the day's dialogue (paragraphs separated by blank lines) a paragraph at a time and writes timeline.json:
 every layer with its in and out times. render makes the video from timeline.json alone, so a time changed there is a
 time changed in the video, and links it into the day's upload folder as uploads/<date>/<TICKER>-<date>-long.mp4
-(or -short.mp4), with a thumbnail where the channel asks for one (a frame of the video, 1280 x 720).
+(or -short.mp4), with a thumbnail where the channel asks for one (a frame of the video, 1280 wide at most).
 
 The channel's own folder holds what is the channel's: channel.json (its assets, fixed times, how words are said;
 paths in it are the channel folder's), the presenter it names (her clips and avatar.json), and the days. It is the
@@ -32,10 +32,14 @@ Her moves: the opening move set in channel.json first (a wave; in the Short, no 
 thing as it appears (the coins, the figures bar, the launch), her hand out a moment after it does; gestures left and right in turn through the description; standing between, each
 standing clip slowed or sped (0.75 to 1.5 times) so the next move lands on time.
 Captions (the Short): the words as written, a few at a time below the picture, the word being said lit.
+The thumbnail: a frame at random, seeded by the date, from the stretch channel.json names (while the lower third is
+all the way up, or while she says the coin's gain), before the big icon goes; her eyes open and, if any frame there
+has it, her hand out, as avatar.json's "clips" lists them (poses.py measures them).
 """
 import hashlib, json, os, random, re, subprocess, sys
 import numpy as np
 
+from lowerthird import UP              # how long the lower third takes to come all the way up
 from prices import price
 from spin import ROLL                  # how long the coins take to unroll, and to fold away
 
@@ -245,6 +249,35 @@ def plan(day, waxp_usd, fmt):
         length = round(length * FPS) / FPS
         stand(length)
 
+    # the thumbnail: a frame at random (the same one each time for the day) while the lower third is all the way up
+    # ("lower third"), or while she says the coin's gain ("gain"); the big icon still up, her eyes open, and her hand
+    # out if any of those frames has it
+    th = ch.get('thumbnail')
+    if th:
+        lt_in = ch['lower_third']['in']
+        if th['during'] == 'gain':
+            t0, t1 = next(((a, b) for x, a, b in said[gi]['words'] if x == gain),
+                          (said[gi]['words'][0][1], said_gain))
+        else:
+            t0, t1 = lt_in + UP, said_gain
+        if t0 >= min(t1, said_gain):                        # gone before it is all the way up
+            t0 = lt_in
+        poses = json.load(open(path(ch['presenter']['avatar']))).get('clips', {})
+        shows = []                                          # for each frame: the clip, and its frame shown there
+        for name, _, k in clips:                            # (picked as present.py picks them)
+            shows += [(os.path.basename(ch['presenter']['clips'][name][0]), round(j * 121 / max(1, k - 1)))
+                      for j in range(k)]
+
+        def has(frame, what):
+            clip, f = shows[frame] if frame < len(shows) else (None, 0)
+            return any(a <= f <= b for a, b in poses.get(clip, {}).get(what, []))
+
+        window = list(range(int(np.ceil(t0 * FPS)), int(np.ceil(min(t1, said_gain) * FPS))))
+        eyes_open = [n for n in window if not has(n, 'blinks')]
+        hand_out = [n for n in eyes_open if has(n, 'hand')]
+        thumb = random.Random(f"{facts['date']}/{ch['upload_label']}/thumbnail").choice(
+            hand_out or eyes_open or window)
+
     rng = random.Random(facts['date'])
     line2 = spin(ch['lower_third']['line2'], rng).replace('[coin name]', coin['name']) \
         .replace('[coin ticker]', '$' + coin['symbol']).replace('[percent gain]', f"{round(coin['change24h']):,}%")
@@ -254,10 +287,10 @@ def plan(day, waxp_usd, fmt):
         'size': [W, H], 'fps': FPS, 'length': round(length, 3), 'output': ch['output'],
         'upload': path(os.path.join(ch['uploads'], facts['date'],
                                     f"{coin['symbol']}-{facts['date']}-{ch['upload_label']}.mp4")),
-        'thumbnail': {'at': round(ch['lower_third']['in'] + ch['thumbnail']['after'], 3),
+        'thumbnail': {'frame': thumb, 'at': round(thumb / FPS, 3),
                       'file': path(os.path.join(ch['uploads'], facts['date'],
-                                                f"{coin['symbol']}-{facts['date']}-thumbnail.png"))}
-        if ch.get('thumbnail') else None,
+                                                f"{coin['symbol']}-{facts['date']}-{th['name']}.png"))}
+        if th else None,
         'chart': os.path.join(day, facts['files']['chart']), 'background': ch['background'],
         'icon_source': os.path.join(day, facts['files']['icon']),
         'icon': {'fade_in': 0, **ch['icon'], 'fade_at': round(said_gain, 3)},
@@ -291,6 +324,9 @@ def plan(day, waxp_usd, fmt):
           f'description {desc[0]:.2f}-{desc[1]:.2f} s; launch {launch} s; end {wipe} s; video {length:.2f} s; '
           f'lower third and icon out {said_gain:.2f} s')
     print('moves:', ' '.join(f'{n}@{s:.1f}' + (f'x{122 / k:.2f}' if k != 122 else '') for n, s, k in clips))
+    if th:
+        print(f'thumbnail: frame {thumb} ({thumb / FPS:.2f} s) of {len(window)} from {t0:.2f}-{t1:.2f} s; '
+              f'{len(eyes_open)} with her eyes open, {len(hand_out)} of them with her hand out')
 
 
 def loudness(wav):
@@ -447,11 +483,18 @@ def render(day, fmt):
         os.remove(up)
     os.link(video, up)
     print(f'{video}: {L:.2f} s\n  for upload: {up}')
+    if tl['thumbnail']:
+        thumbnail(tl, video, tl['thumbnail']['file'])
+
+
+def thumbnail(tl, video, file):
+    """The timeline's thumbnail frame of the video, as YouTube's thumbnail: 1280 wide at most."""
     th = tl['thumbnail']
-    if th:                                              # a frame of the video, as YouTube's thumbnail
-        run('ffmpeg', '-v', 'error', '-y', '-ss', th['at'], '-i', video, '-frames:v', 1, '-vf',
-            'scale=1280:720:flags=lanczos', th['file'])
-        print(f"  thumbnail: {th['file']} (the frame at {th['at']} s)")
+    vw, vh = (tl['frame'] or {'size': tl['size']})['size']
+    fit = f',scale=1280:{round(1280 * vh / vw)}:flags=lanczos' if vw > 1280 else ''
+    run('ffmpeg', '-v', 'error', '-y', '-i', video, '-vf', f"select=eq(n\\,{th['frame']})" + fit,
+        '-fps_mode', 'passthrough', '-frames:v', 1, file)
+    print(f"  thumbnail: {file} (frame {th['frame']}, {th['at']} s)")
 
 
 def main():

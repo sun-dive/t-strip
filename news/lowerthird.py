@@ -45,6 +45,7 @@ T_SLOT, V_SLOT = 1.073, 1.0652         # the first box's left edge starts moving
 T_WHITE, V_WHITE = 1.079, 0.7726       # the white plate's edge (never past the slot)
 T_BAR, V_BAR = 2.258, 0.5040           # the rust bar grows
 T_GLINT_IN, V_GLINT_IN = 2.44, 0.6190  # the glint runs left to right, its left end starting 26 px in
+UP = T_BAR + 1 / V_BAR                 # all of it is up: line 2 uncovered
 # out, seconds from <out>
 V_BAR_OUT = 0.6024                     # the bar shrinks
 T_GLINT, V_GLINT = 0.244, 0.6563       # the glint runs right to left, its left end starting 7 px past the plate
@@ -155,8 +156,9 @@ def main():
         enc.stdin.write(frame.tobytes())
     enc.stdin.close()
     enc.wait()
-    print(f'plate {X0}-{X1:.0f} of 1920 x 1080; in {t_in:.2f}-{t_in + T_BAR + 1 / V_BAR:.2f} s; '
+    print(f'plate {X0}-{X1:.0f} of 1920 x 1080; in {t_in:.2f}-{t_in + UP:.2f} s; '
           f'out {t_out:.2f}-{end:.2f} s; line 1 {SIZE1 * u:.0f} px, line 2 {SIZE2 * u:.0f} px')
 
 
-main()
+if __name__ == '__main__':
+    main()

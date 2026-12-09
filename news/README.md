@@ -36,15 +36,20 @@ The kit finds the channel's folder by looking upward from the day's folder for `
 `channel.json` names: the frame `size`; the voice (`voice`, a Kokoro voice, and `kokoro`, where its model is kept);
 how words are said (`say`, e.g. `{"WAXP": "Wax P"}`); the gap between lines; the presenter (`avatar`, her `clips`
 with each one's measured green, where she stands, her `moves`); the icon, logo, lower third, figures bar, coins,
-filler footage, music and end card; the `uploads` folder; the `thumbnail`'s frame.
+filler footage, music and end card; the `uploads` folder; the `thumbnail`: when its frame is taken (`during`: "lower
+third", while the lower third is all the way up, or "gain", while she says the coin's gain) and the `name` its file
+ends in.
 
 `avatar.json` describes the presenter, in the pixels of her clips' first frame:
 
-    {"size": [W, H], "face": [x0, y0, x1, y1], "mouth": [cx, cy, rx, ry, soft],
-     "shapes": {"closed": ["shapes.mp4", "shapes-track.json", 44], ...}}
+    {"size": [W, H], "face": [x0, y0, x1, y1], "eyes": [x0, y0, x1, y1], "mouth": [cx, cy, rx, ry, soft],
+     "shapes": {"closed": ["shapes.mp4", "shapes-track.json", 44], ...},
+     "clips": {"standing.mp4": {"blinks": [[80, 92]], "hand": []}, ...}}
 
-`face` is the box of her upper face that `track.py` follows; `mouth` the ellipse over her lower face through which
-the mouth shapes are blended; each shape a frame of a mouth-shape clip, with that clip's track.
+`face` is the box of her upper face that `track.py` follows; `eyes` the band across her eyes, below the brows;
+`mouth` the ellipse over her lower face through which the mouth shapes are blended; each shape a frame of a
+mouth-shape clip, with that clip's track. `clips` is written by `poses.py`: for each of her clips, the frames in which
+she blinks and in which a hand is out, so the thumbnail can be taken with her eyes open.
 
 ## A day
 
@@ -72,5 +77,6 @@ only the layers whose times, inputs or scripts changed, and links it into the up
 | `spin.py` | the comparison coins, spinning |
 | `ending.py` | the orange V wipe and the end card |
 | `captions.py` | large captions, the word being said lit |
+| `poses.py` | the frames of each presenter clip in which she blinks, or has a hand out (run once per clip) |
 
 Each writes a transparent layer, lossless (FFV1 with its alpha), that `build.py` lays over the others.
