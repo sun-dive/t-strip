@@ -9,6 +9,11 @@ the clip's green, as measured; frames, if given, is how many frames it takes: mo
 (frames repeated), fewer faster (frames skipped), first and last kept. The speech's times are the video's. Writes
 <w> x <h> at 24 fps, lossless, with its alpha (not premultiplied).
 
+A clip may have her further to one side than the reference: each is moved back by where her face is in its first
+frame (its track's first point against its centre), so she stands in the same place in every clip. "margin", if
+given, is columns of room at each side, in the clips' pixels, for a hand reaching past a moved clip's edge; <w> x <h>
+is then the clip and its margins.
+
 The key, per pixel: the green's strength d = G - max(R, B) sets the opacity, (140 - d) / 110, clipped, and below
 0.08 none at all; the green's own share, (1 - opacity) times the measured green, is taken off each channel, and green
 is kept no higher than red or blue. The outer 14 columns at each side fade out (a clip's edges are not clean). The
@@ -53,10 +58,15 @@ def main():
     W, H = mouth.size
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{w}x{h}',
                             '-r', str(FPS), '-i', '-', '-c:v', 'ffv1', '-pix_fmt', 'bgra', out], stdin=subprocess.PIPE)
+    m = p.get('margin', 0)
     n, total = 0, int(np.ceil(length * FPS))
     for clip, trk, green, *count in p['clips']:
         have = len(tracks[trk]['frames'])
         count = count[0] if count else have
+        # where she stands in this clip against the reference (her face in its first frame): the clip is moved back
+        # by that much, so she does not jump between clips
+        first, centre = tracks[trk]['frames'][0], tracks[trk]['centre']
+        dx, dy = round(first[0] - centre[0]), round(first[1] - centre[1])
         # for each frame wanted, the clip's frame it shows (first and last kept)
         pick = [round(j * (have - 1) / max(1, count - 1)) for j in range(count)]
         dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', clip, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
@@ -67,7 +77,15 @@ def main():
                 i += 1
                 src = np.frombuffer(buf, np.uint8).reshape(H, W, 3)
             f, _ = mouth.lay(src, tracks[trk]['frames'][i], n / FPS)
-            k = torch.from_numpy(key(f, green)).permute(2, 0, 1)[None]
+            k = key(f, green)
+            if m or dx or dy:                  # on a wider canvas, moved back by where she stands in this clip
+                canvas = np.zeros((H, W + 2 * m, 4), np.float32)
+                x0, y0 = m - dx, -dy
+                cx0, cy0 = max(0, -x0), max(0, -y0)
+                cx1, cy1 = min(W, W + 2 * m - x0), min(H, H - y0)
+                canvas[cy0 + y0:cy1 + y0, cx0 + x0:cx1 + x0] = k[cy0:cy1, cx0:cx1]
+                k = canvas
+            k = torch.from_numpy(k).permute(2, 0, 1)[None]
             k = F.interpolate(k, size=(h, w), mode='bicubic', align_corners=False, antialias=True)[0]
             k = k.clamp(0, 1).permute(1, 2, 0).numpy()
             a = k[..., 3:4]

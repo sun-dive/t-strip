@@ -26,7 +26,7 @@ The kit is the code; a channel is a folder of its own, kept wherever its owner l
 |---|---|
 | `channel.json` | the channel's assets and fixed times (below); paths in it are this folder's |
 | `channel-short.json` | what differs for the Short (`--format short`); a setting given as `null` is left out |
-| the presenter | her clips on green (each starting and ending in the same pose), her mouth-shape clips, and `avatar.json` |
+| the presenter | her clips on green (each starting and ending in the same pose, though she may stand further to one side in some: each is lined up by her face), her mouth-shape clips, and `avatar.json` |
 | `<day>/facts.json` | the day's coin: name, ticker, price, 24-hour change, the comparison coins' prices, markets |
 | `<day>/dialogue.txt`, `dialogue-short.txt` | what she says, a paragraph per line or group of lines |
 | `<day>/chart.png`, `icon.png` | the coin page's screenshot (the background) and the coin's icon |
@@ -35,7 +35,8 @@ The kit finds the channel's folder by looking upward from the day's folder for `
 
 `channel.json` names: the frame `size`; the voice (`voice`, a Kokoro voice, and `kokoro`, where its model is kept);
 how words are said (`say`, e.g. `{"WAXP": "Wax P"}`); the gap between lines; the presenter (`avatar`, her `clips`
-with each one's measured green, where she stands, her `moves`); the icon, logo, lower third, figures bar, coins,
+with each one's measured green, where she stands, her `moves`, and a `margin` of room at her sides, in the clips'
+pixels, for a hand reaching past a clip's edge once it is lined up); the icon, logo, lower third, figures bar, coins,
 filler footage, music and end card; the `uploads` folder; the `thumbnail`: when its frame is taken (`during`: "lower
 third", while the lower third is all the way up, or "gain", while she says the coin's gain) and the `name` its file
 ends in.

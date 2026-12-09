@@ -283,6 +283,10 @@ def plan(day, waxp_usd, fmt):
         .replace('[coin ticker]', '$' + coin['symbol']).replace('[percent gain]', f"{round(coin['change24h']):,}%")
     W, H = ch['size']
     pr = ch['presenter']
+    # room at her sides (in the clips' pixels) for a hand reaching past a clip's edge: her layer widened by it, and
+    # moved left by as much, so she stands where w and x put her
+    margin = pr.get('margin', 0)
+    side = round(margin * pr['w'] / json.load(open(path(pr['avatar'])))['size'][0])
     tl = {
         'size': [W, H], 'fps': FPS, 'length': round(length, 3), 'output': ch['output'],
         'upload': path(os.path.join(ch['uploads'], facts['date'],
@@ -306,8 +310,8 @@ def plan(day, waxp_usd, fmt):
         'presenter': {'clips': [[path(pr['clips'][n][0]), path(pr['clips'][n][1]), pr['clips'][n][2], k]
                                 for n, _, k in clips],
                       'moves': clips, 'avatar': path(pr['avatar']), 'speech': speech_json,
-                      'x': pr['x'], 'y': pr['y'], 'w': pr['w'], 'h': pr['h'], 'fade_in': pr['fade_in'],
-                      'length': round(length, 3)},
+                      'x': pr['x'] - side, 'y': pr['y'], 'w': pr['w'] + 2 * side, 'h': pr['h'], 'margin': margin,
+                      'fade_in': pr['fade_in'], 'length': round(length, 3)},
         'ending': {'at': wipe} if wipe is not None else None,
         'voice': {'parts': [[s['wav'], s['at']] for s in said], 'loudness': ch['voice_loudness']},
         'music': {'file': path(ch['music']['file']), 'at': wipe, 'over_voice': ch['music']['over_voice']}
