@@ -4,10 +4,11 @@ usage: python3 news/track.py <clip.mp4> <reference.mp4> <avatar.json> <out.json>
 
 <avatar.json> describes the presenter (see mouth.py): here its "size", the clips' width and height, and its "face",
 [x0, y0, x1, y1]: the box of the upper face (brows to nose tip, which the mouth never moves) in the reference frame.
-The reference is the first frame of <reference.mp4>; every clip starts on the same still, so all clips share its
-coordinates. For each frame the face is matched at sizes 0.92 to 1.10 by normalised cross-correlation, within 40 px
-of the previous frame's match, and refined below a pixel and below a size step by fitting a parabola through the best
-score and its neighbours.
+The reference is the first frame of <reference.mp4>; every clip starts on the same still, though not always in the
+same place in the frame (a clip may have her further to one side). The face is first found anywhere in the clip's
+first frame, at a quarter of the size; then in each frame it is matched at sizes 0.92 to 1.10 by normalised
+cross-correlation, within 40 px of the previous frame's match (of that first find, for the first frame), and refined
+below a pixel and below a size step by fitting a parabola through the best score and its neighbours.
 
 out.json: {"centre": [cx, cy], "frames": [[x, y, size, score], ...]}: a point p in the reference lies at
 (x, y) + size * (p - centre) in that frame.
@@ -53,6 +54,15 @@ def peak(a, i):
     return 0.0
 
 
+def locate(frame, face):
+    """Roughly where face's centre is in frame: matched over the whole frame, both at a quarter of the size."""
+    quarter = lambda a: F.avg_pool2d(a[None, None], 4)[0, 0]      # noqa: E731
+    m = ncc(quarter(frame), quarter(face))
+    j, i = divmod(m.flatten().argmax().item(), m.shape[1])
+    th, tw = face.shape
+    return i * 4 + tw / 2, j * 4 + th / 2
+
+
 def main():
     clip, ref_path, avatar, out = sys.argv[1:5]
     av = json.load(open(avatar))
@@ -63,8 +73,10 @@ def main():
     base = ref[y0:y1, x0:x1]
     tmpls = {s: F.interpolate(base[None, None], scale_factor=float(s), mode='bilinear', antialias=True,
                               align_corners=False)[0, 0] for s in SIZES}
-    px, py, rows = cx, cy, []
+    px, py, rows = None, None, []
     for frame in frames(clip, W, H):
+        if px is None:
+            px, py = locate(frame, base)
         best = None
         scores = []
         for s in SIZES:
