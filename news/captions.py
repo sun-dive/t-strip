@@ -9,7 +9,8 @@ width. Writes 24 fps, lossless, with its alpha.
 
 sentence: each sentence while it is said, until the next begins, at font. A sentence too long for the box at font is
 split in two, after the comma nearest its middle (or, with none near it, between the words nearest it), and each half
-again until it fits; only a part that cannot fit (one long word) makes them all smaller. chunks: up to WORDS words at a time, as many as fit on LINES lines at font, a new
+again until it fits; only a part that cannot fit (one long word) makes them all smaller. With "headline": true, the
+first sentence is one line at the top of the box instead, as large as fits up to font. chunks: up to WORDS words at a time, as many as fit on LINES lines at font, a new
 chunk also at a pause, punctuation left off; a chunk shows until the next starts (or a moment after its last word, at
 a pause). Every caption is gone two frames before the end, so a video that loops starts and ends without one.
 White Open Sans ExtraBold with a dark outline; the word being said is the channel's orange.
@@ -89,7 +90,7 @@ def main():
     width, box = c['width'], c['bottom'] - c['top']
     centre = (c['top'] + c['bottom']) / 2
     words = c['words']
-    shown = []                                             # (from, until, words, lines, size)
+    shown = []                                             # (from, until, words, lines, size, centre)
     if c.get('mode', 'chunks') == 'sentence':
         groups, cur = [], []
         for w in words:
@@ -102,13 +103,21 @@ def main():
 
         def fits(g, size=c['font']):
             return len(lines_of([w[0] for w in g], face, size, width)) * size * LEADING <= box
+        head = groups.pop(0) if c.get('headline') and groups else None
         groups = [part for g in groups for part in halves(g, fits)]
         size = c['font']
         while size > 20 and not all(fits(g, size) for g in groups):
             size -= 2
-        for i, g in enumerate(groups):
-            until = groups[i + 1][0][1] if i + 1 < len(groups) else g[-1][2] + LINGER
-            shown.append((g[0][1], until, g, lines_of([w[0] for w in g], face, size, width), size))
+        parts = [(g, lines_of([w[0] for w in g], face, size, width), size, centre) for g in groups]
+        if head:                                           # one line at the top of the box, as large as fits
+            line = [w[0] for w in head]
+            hs = c['font']
+            while hs > 20 and face.width(' '.join(line), hs) > width:
+                hs -= 2
+            parts.insert(0, (head, [line], hs, c['top'] + hs * LEADING / 2))
+        for i, (g, ln, s, ctr) in enumerate(parts):
+            until = parts[i + 1][0][0][1] if i + 1 < len(parts) else g[-1][2] + LINGER
+            shown.append((g[0][1], until, g, ln, s, ctr))
     else:
         size = c['font']
         words = [[bare(w), a, b] for w, a, b in words]
@@ -124,8 +133,8 @@ def main():
         for i, g in enumerate(groups):
             nxt = groups[i + 1][0][1] if i + 1 < len(groups) else None
             until = nxt if nxt is not None and nxt - g[-1][2] < PAUSE else g[-1][2] + LINGER
-            shown.append((g[0][1], until, g, lines_of([w[0] for w in g], face, size, width), size))
-    shown = [(a, min(b, c['length'] - 2 / FPS), g, ln, s) for a, b, g, ln, s in shown]   # none on the last frames
+            shown.append((g[0][1], until, g, lines_of([w[0] for w in g], face, size, width), size, centre))
+    shown = [(a, min(b, c['length'] - 2 / FPS), *rest) for a, b, *rest in shown]   # none on the last frames
     blank = bytes(W * H * 4)
     cache = {}
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}',
@@ -133,17 +142,18 @@ def main():
     for f in range(int(np.ceil(c['length'] * FPS))):
         t = f / FPS
         frame = blank
-        for i, (a, b, g, ln, s) in enumerate(shown):
+        for i, (a, b, g, ln, s, ctr) in enumerate(shown):
             if a <= t < b:
                 lit = max((k for k, w in enumerate(g) if w[1] <= t), default=-1)
                 if (i, lit) not in cache:
-                    cache[(i, lit)] = draw(ln, lit, W, H, centre, s)
+                    cache[(i, lit)] = draw(ln, lit, W, H, ctr, s)
                 frame = cache[(i, lit)]
                 break
         enc.stdin.write(frame)
     enc.stdin.close()
     enc.wait()
-    print(f'captions: {len(shown)} shown, {shown[0][4] if shown else 0} px')
+    sizes = sorted({s for *_, s, _ in shown})
+    print(f'captions: {len(shown)} shown, {"/".join(map(str, sizes)) or 0} px')
 
 
 if __name__ == '__main__':
