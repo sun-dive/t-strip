@@ -349,8 +349,9 @@ def render(day, fmt):
     L = tl['length']
     f = lambda name: os.path.join(out, name)            # noqa: E731
 
-    def stale(name, *spec):
-        """True (and noted) unless name was made from exactly this spec: its timeline entry and input files."""
+    def layer(name, spec, *cmd):
+        """Make name by running cmd, unless it was made from exactly this spec (its timeline entry, input files and
+        scripts). What it was made from is noted only once cmd has finished, so a layer cut short is made again."""
         h = hashlib.sha1(json.dumps(spec, sort_keys=True).encode())
         for x in spec:
             if isinstance(x, str) and os.path.isfile(x):
@@ -358,9 +359,11 @@ def render(day, fmt):
         mark = f(name) + '.made-from'
         if os.path.exists(f(name)) and os.path.exists(mark) and open(mark).read() == h.hexdigest():
             print(f'{name}: unchanged')
-            return False
+            return
+        if os.path.exists(mark):
+            os.remove(mark)
+        run(*cmd)
         open(mark, 'w').write(h.hexdigest())
-        return True
 
     # the still layers: the chart, and the coin's icon enlarged with its edges kept smooth
     fit = (f'scale={W}:-1:flags=lanczos,pad={W}:{H}:0:(oh-ih)/2:white' if tl['background'] == 'fit-width' else
@@ -378,26 +381,26 @@ def render(day, fmt):
     # the moving layers, each transparent but for itself
     # (each is made again when its timeline entry, its input files or its scripts change)
     lt = tl['lower_third']
-    if stale('lower-third.mkv', lt, tl['size'], code('lowerthird.py')):
-        run(PY, code('lowerthird.py'), lt['name'], lt['line2'], lt['in'], lt['out'], W, H,
-            f('lower-third.mkv'))
+    layer('lower-third.mkv', [lt, tl['size'], code('lowerthird.py')],
+          PY, code('lowerthird.py'), lt['name'], lt['line2'], lt['in'], lt['out'], W, H, f('lower-third.mkv'))
     json.dump(tl['figures'], open(f('figures.json'), 'w'))
-    if stale('figures.mkv', tl['figures'], tl['size'], code('figures.py'), code('prices.py')):
-        run(PY, code('figures.py'), f('figures.json'), W, H, f('figures.mkv'))
-    if tl['ending'] and stale('ending.mkv', tl['ending'], L, tl['size'], code('ending.py')):
-        run(PY, code('ending.py'), tl['ending']['at'], L, W, H, f('ending.mkv'))
+    layer('figures.mkv', [tl['figures'], tl['size'], code('figures.py'), code('prices.py')],
+          PY, code('figures.py'), f('figures.json'), W, H, f('figures.mkv'))
+    if tl['ending']:
+        layer('ending.mkv', [tl['ending'], L, tl['size'], code('ending.py')],
+              PY, code('ending.py'), tl['ending']['at'], L, W, H, f('ending.mkv'))
     co = tl['coins']
-    if stale('coins.mkv', co, tl['size'], code('spin.py'), *co['files']):
-        run(PY, '-I', code('spin.py'), *co['files'], f('coins.mkv'),
-            '--strength', ','.join(str(k) for k in co['strength']), '--size', f'{W}x{H}',
-            '--lead', 0, '--hold', co['hold'], '--tail', 0)
-    if stale('presenter.mkv', tl['presenter'], tl['presenter']['speech'], tl['presenter']['avatar'],
-             code('present.py'), code('mouth.py')):
-        run(PY, code('present.py'), f('timeline.json'), f('presenter.mkv'))
+    layer('coins.mkv', [co, tl['size'], code('spin.py'), *co['files']],
+          PY, '-I', code('spin.py'), *co['files'], f('coins.mkv'),
+          '--strength', ','.join(str(k) for k in co['strength']), '--size', f'{W}x{H}',
+          '--lead', 0, '--hold', co['hold'], '--tail', 0)
+    layer('presenter.mkv', [tl['presenter'], tl['presenter']['speech'], tl['presenter']['avatar'],
+                            code('present.py'), code('mouth.py')],
+          PY, code('present.py'), f('timeline.json'), f('presenter.mkv'))
     if tl['captions']:
         json.dump(tl['captions'], open(f('captions.json'), 'w'))
-        if stale('captions.mkv', tl['captions'], code('captions.py')):
-            run(PY, code('captions.py'), f('captions.json'), f('captions.mkv'))
+        layer('captions.mkv', [tl['captions'], code('captions.py')],
+              PY, code('captions.py'), f('captions.json'), f('captions.mkv'))
 
     # the sound: her voice brought to its loudness (peaks limited); any music above it from the orange end, cut
     # at the end
