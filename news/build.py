@@ -406,8 +406,11 @@ def render(day, fmt):
     for wav, at in tl['voice']['parts']:
         x = pcm(wav, sr)
         a = int(round(at * sr))
+        if a < 0:                                       # its silence before her first word is longer than the lead:
+            x, a = x[-a:], 0                            # what falls before the video's start is left out
         n = min(len(x), len(voice) - a)
-        voice[a:a + n] += x[:n]
+        if n > 0:
+            voice[a:a + n] += x[:n]
     raw, norm = f('voice-raw.wav'), f('voice.wav')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '2', '-i', '-',
                     '-c:a', 'pcm_f32le', raw], input=voice.tobytes(), check=True)
