@@ -32,7 +32,7 @@ Her moves: the opening move set in channel.json first (a wave; in the Short, no 
 thing as it appears (the coins, the figures bar, the launch), her hand out a moment after it does; gestures left and right in turn through the description; standing between, each
 standing clip slowed or sped (0.75 to 1.5 times) so the next move lands on time.
 Captions (the Short): the words as written, a few at a time below the picture, the word being said lit.
-The thumbnail: a frame at random, seeded by the date, from the stretch channel.json names (while the lower third is
+The thumbnail: a frame at random, seeded by the date and coin, from the stretch channel.json names (while the lower third is
 all the way up, or while she says the coin's gain), before the big icon goes; her eyes open and, if any frame there
 has it, her hand out, as avatar.json's "clips" lists them (poses.py measures them).
 """
@@ -249,7 +249,7 @@ def plan(day, waxp_usd, fmt):
         length = round(length * FPS) / FPS
         stand(length)
 
-    # the thumbnail: a frame at random (the same one each time for the day) while the lower third is all the way up
+    # the thumbnail: a frame at random (the same one each time for the day's coin) while the lower third is all the way up
     # ("lower third"), or while she says the coin's gain ("gain"); the big icon still up, her eyes open, and her hand
     # out if any of those frames has it
     th = ch.get('thumbnail')
@@ -275,10 +275,10 @@ def plan(day, waxp_usd, fmt):
         window = list(range(int(np.ceil(t0 * FPS)), int(np.ceil(min(t1, said_gain) * FPS))))
         eyes_open = [n for n in window if not has(n, 'blinks')]
         hand_out = [n for n in eyes_open if has(n, 'hand')]
-        thumb = random.Random(f"{facts['date']}/{ch['upload_label']}/thumbnail").choice(
+        thumb = random.Random(f"{facts['date']}/{coin['symbol']}/{ch['upload_label']}/thumbnail").choice(
             hand_out or eyes_open or window)
 
-    rng = random.Random(facts['date'])
+    rng = random.Random(f"{facts['date']}/{coin['symbol']}")
     line2 = spin(ch['lower_third']['line2'], rng).replace('[coin name]', coin['name']) \
         .replace('[coin ticker]', '$' + coin['symbol']).replace('[percent gain]', f"{round(coin['change24h']):,}%")
     W, H = ch['size']
