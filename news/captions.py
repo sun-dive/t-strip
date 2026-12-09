@@ -7,8 +7,9 @@ usage: python3 news/captions.py <captions.json> <out.mkv>
 with when each is said; the layer is W x H, its captions centred between heights top and bottom, lines no wider than
 width. Writes 24 fps, lossless, with its alpha.
 
-sentence: each sentence whole while it is said, until the next begins; one size for all, the largest up to font at
-which every sentence fits the box. chunks: up to WORDS words at a time, as many as fit on LINES lines at font, a new
+sentence: each sentence while it is said, until the next begins, at font. A sentence too long for the box at font is
+split in two, after the comma nearest its middle (or, with none near it, between the words nearest it), and each half
+again until it fits; only a part that cannot fit (one long word) makes them all smaller. chunks: up to WORDS words at a time, as many as fit on LINES lines at font, a new
 chunk also at a pause, punctuation left off; a chunk shows until the next starts (or a moment after its last word, at
 a pause). Every caption is gone two frames before the end, so a video that loops starts and ends without one.
 White Open Sans ExtraBold with a dark outline; the word being said is the channel's orange.
@@ -45,6 +46,20 @@ def lines_of(words, face, size, width, most=None):
 
 def bare(w):
     return re.sub(r'[.,!?;:]+$', '', w)
+
+
+def halves(g, fits):
+    """Words [text, start, end] in parts that fit: a part that does not is split in two, after the comma (or ; or :)
+    nearest its middle in characters, among those in its middle half, or else between the words nearest its middle;
+    then each half the same way."""
+    if len(g) < 2 or fits(g):
+        return [g]
+    total, at, cuts = sum(len(w[0]) + 1 for w in g), 0, []
+    for k in range(1, len(g)):
+        at += len(g[k - 1][0]) + 1
+        cuts.append((k, at, re.search(r'[,;:]$', g[k - 1][0]) and total / 4 <= at <= total * 3 / 4))
+    k = min([c for c in cuts if c[2]] or cuts, key=lambda c: abs(c[1] - total / 2))[0]
+    return halves(g[:k], fits) + halves(g[k:], fits)
 
 
 def draw(lines, lit, W, H, centre, size):
@@ -84,9 +99,12 @@ def main():
                 cur = []
         if cur:
             groups.append(cur)
+
+        def fits(g, size=c['font']):
+            return len(lines_of([w[0] for w in g], face, size, width)) * size * LEADING <= box
+        groups = [part for g in groups for part in halves(g, fits)]
         size = c['font']
-        while size > 20 and any(len(lines_of([w[0] for w in g], face, size, width)) * size * LEADING > box
-                                for g in groups):
+        while size > 20 and not all(fits(g, size) for g in groups):
             size -= 2
         for i, g in enumerate(groups):
             until = groups[i + 1][0][1] if i + 1 < len(groups) else g[-1][2] + LINGER
