@@ -93,9 +93,6 @@ class Mouth:
         av = json.load(open(avatar_file))
         self.size = self.W, self.H = av['size']
         self.cx, self.cy, self.rx, self.ry, self.soft = av['mouth']
-        s = self.soft
-        self.box = (round(self.cx - self.rx - s), round(self.cy - self.ry - s),
-                    round(self.cx + self.rx + s), round(self.cy + self.ry + s))
         self.spans = timeline(sounds)
         self.C = np.array(centre)
         here = os.path.dirname(os.path.abspath(avatar_file))
@@ -106,12 +103,19 @@ class Mouth:
             got = frames(os.path.join(here, path), self.size, {v[2] for v in picks.values()})
             for name, (_, trk, k) in picks.items():
                 self.shapes[name] = (got[k], json.load(open(os.path.join(here, trk)))['frames'][k])
-        x0, y0, x1, y1 = self.box
-        self.QY, self.QX = (a.astype(np.float32) for a in np.mgrid[y0:y1, x0:x1])
 
-    def warp(self, src, src_trk, dst_trk):
-        """src frame resampled so its tracked face lands on the dst frame's tracked face; returns the box region."""
-        C, QX, QY = self.C, self.QX, self.QY
+    def box_for(self, trk):
+        """The box holding the mouth's ellipse, soft edge and all, on this frame's tracked face (within the frame):
+        it goes where her face is, so a clip with her further to one side gets her whole mouth."""
+        dx, dy, ds = trk[:3]
+        mx, my = dx + ds * (self.cx - self.C[0]), dy + ds * (self.cy - self.C[1])
+        ex, ey = self.rx * (1 + self.soft / self.ry) * ds + 2, (self.ry + self.soft) * ds + 2
+        return (max(0, int(mx - ex)), max(0, int(my - ey)),
+                min(self.W, int(np.ceil(mx + ex))), min(self.H, int(np.ceil(my + ey))))
+
+    def warp(self, src, src_trk, dst_trk, QX, QY):
+        """src frame resampled so its tracked face lands on the dst frame's tracked face, at the pixels QX, QY."""
+        C = self.C
         sx, sy, ss = src_trk[:3]
         dx, dy, ds = dst_trk[:3]
         # dst pixel q -> reference p = C + (q - D)/ds -> src pixel = S + ss*(p - C)
@@ -122,11 +126,11 @@ class Mouth:
         return F.grid_sample(img, grid, mode='bicubic', padding_mode='border',
                              align_corners=True)[0].permute(1, 2, 0).numpy()
 
-    def mask_for(self, dst_trk):
-        """The ellipse, defined on the reference face, placed on this frame's tracked face."""
+    def mask_for(self, dst_trk, QX, QY):
+        """The ellipse, defined on the reference face, placed on this frame's tracked face, at the pixels QX, QY."""
         C = self.C
         dx, dy, ds = dst_trk[:3]
-        px, py = C[0] + (self.QX - dx) / ds, C[1] + (self.QY - dy) / ds
+        px, py = C[0] + (QX - dx) / ds, C[1] + (QY - dy) / ds
         dd = np.sqrt(((px - self.cx) / self.rx) ** 2 + ((py - self.cy) / self.ry) ** 2)
         return np.clip((1 + self.soft / self.ry - dd) / (self.soft / self.ry), 0, 1)[..., None]
 
@@ -136,9 +140,10 @@ class Mouth:
         if not sh:
             return frame, None
         src, src_trk = self.shapes[sh]
-        patch = self.warp(src, src_trk, trk)
-        m = self.mask_for(trk)
-        x0, y0, x1, y1 = self.box
+        x0, y0, x1, y1 = self.box_for(trk)
+        QY, QX = (a.astype(np.float32) for a in np.mgrid[y0:y1, x0:x1])
+        patch = self.warp(src, src_trk, trk, QX, QY)
+        m = self.mask_for(trk, QX, QY)
         f = frame.copy()
         region = f[y0:y1, x0:x1].astype(np.float32)
         f[y0:y1, x0:x1] = np.clip(region * (1 - m) + patch * m + 0.5, 0, 255).astype(np.uint8)
