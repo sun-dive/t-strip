@@ -43,9 +43,9 @@ def poses(clip, track, size, eyes):
     cx0, cy0 = trk['centre']
     dark, out, rest = [], [], None
     for i, f in enumerate(frames(clip, size)):
-        cx, cy, sx, sy = trk['frames'][i]
-        x0, x1 = (round(cx + (x - cx0) * sx) for x in (eyes[0], eyes[2]))
-        y0, y1 = (round(cy + (y - cy0) * sy) for y in (eyes[1], eyes[3]))
+        cx, cy, scale, _ = trk['frames'][i]              # a reference point p lies at (cx, cy) + scale * (p - centre)
+        x0, x1 = (round(cx + (x - cx0) * scale) for x in (eyes[0], eyes[2]))
+        y0, y1 = (round(cy + (y - cy0) * scale) for y in (eyes[1], eyes[3]))
         dark.append(float(((f[y0:y1, x0:x1] @ np.array([0.299, 0.587, 0.114])) < DARK).mean()))
         g = f.astype(np.int16)
         her = torch.from_numpy((g[..., 1] - np.maximum(g[..., 0], g[..., 2])) < 60)
