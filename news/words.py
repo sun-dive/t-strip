@@ -1,0 +1,75 @@
+"""List the words of a day's dialogue that Kokoro has to guess, each spoken alone to listen to before the build.
+
+usage: python3 news/words.py <day dir>
+
+Kokoro says a word from its dictionary, or guesses it from its letters when the word is not there: a name, a ticker,
+a new word. Only a guessed word can come out wrong ("Ethereum" as "ee-thuh-REE-um"). This reads both dialogues, the
+long form's and the Short's (as channel.json and channel-short.json name them), each word as it will be said once
+channel.json's "say" is applied, and lists every word not in the dictionary and not in channel.json's "checked",
+with the sounds Kokoro will give it. Each is spoken alone into <day>/words/<word>.wav, and all of them in turn, a
+pause after each, into <day>/words/all.wav.
+
+A word that sounds right goes in "checked" so it is not listed again; one that doesn't gets a "say" entry: a
+respelling ("WAXP": "Wax P") or its exact sounds ("Ethereum": "[Ethereum](/iːθˈɪəɹiəm/)").
+Runs with the Python that build.py runs with.
+"""
+import os, re, sys
+
+import build
+
+PAUSE = 1.2                            # seconds of silence after each word in all.wav
+
+
+def guessed(text, british):
+    """The words in text not in Kokoro's dictionary, each once, in order. Read a line at a time, as Kokoro speaks
+    it (given a whole dialogue at once, the dictionary passes over a word's exact sounds and lists it)."""
+    from misaki import en
+    g2p = en.G2P(trf=False, british=british, fallback=None)
+    out = []
+    for line in re.split(r'\n+', text):
+        for t in g2p(line)[1] if line.strip() else []:
+            if t.phonemes is None and re.search(r'[A-Za-z]', t.text) and t.text not in out:
+                out.append(t.text)
+    return out
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__.split('\n\n')[1])
+    day = os.path.abspath(sys.argv[1])
+    build.CHANNEL = build.channel_of(day)
+    ch = build.config(None)
+    voice, checked = ch['voice'], set(ch.get('checked', []))
+
+    text = ''
+    for fmt in (None, 'short'):
+        if fmt and not os.path.isfile(build.path(f'channel-{fmt}.json')):
+            continue
+        f = os.path.join(day, build.config(fmt).get('dialogue', 'dialogue.txt'))
+        if os.path.isfile(f):
+            text += build.spoken(open(f).read(), ch['say']) + '\n'
+    words = [w for w in guessed(text, voice[0] == 'b') if w not in checked]
+    if not words:
+        print("every word is in Kokoro's dictionary, in \"say\" or in \"checked\"")
+        return
+
+    os.environ.update(HF_HOME=build.path(ch['kokoro']), HF_HUB_OFFLINE='1')
+    import numpy as np
+    import soundfile as sf
+    from kokoro import KPipeline
+    pipe = KPipeline(lang_code=voice[0], repo_id='hexgrad/Kokoro-82M')
+    out = os.path.join(day, 'words')
+    os.makedirs(out, exist_ok=True)
+    every = []
+    for w in words:
+        audio = np.concatenate([r.audio.numpy() if hasattr(r.audio, 'numpy') else r.audio for r in pipe(w, voice=voice)])
+        file = os.path.join(out, re.sub(r'[^A-Za-z0-9_-]', '_', w) + '.wav')
+        sf.write(file, audio, 24000)
+        every += [audio, np.zeros(int(PAUSE * 24000), dtype=audio.dtype)]
+        print(f'{w:16s} {pipe.g2p(w)[0]:24s} {os.path.relpath(file, day)}')
+    sf.write(os.path.join(out, 'all.wav'), np.concatenate(every), 24000)
+    print(f'all of them in turn: {os.path.relpath(os.path.join(out, "all.wav"), day)}')
+
+
+if __name__ == '__main__':
+    main()
