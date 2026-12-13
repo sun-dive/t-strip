@@ -39,6 +39,8 @@ def main():
     day = os.path.abspath(sys.argv[1])
     build.CHANNEL = build.channel_of(day)
     ch = build.config(None)
+    # before the dictionary is built: building it loads Hugging Face's library, which reads these once, as it loads
+    os.environ.update(HF_HOME=build.path(ch['kokoro']), HF_HUB_OFFLINE='1')
     voice, checked = ch['voice'], set(ch.get('checked', []))
 
     text = ''
@@ -53,7 +55,6 @@ def main():
         print("every word is in Kokoro's dictionary, in \"say\" or in \"checked\"")
         return
 
-    os.environ.update(HF_HOME=build.path(ch['kokoro']), HF_HUB_OFFLINE='1')
     import numpy as np
     import soundfile as sf
     from kokoro import KPipeline
