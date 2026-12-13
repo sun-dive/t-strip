@@ -1,13 +1,14 @@
-"""List the words of a day's dialogue that Kokoro has to guess, each spoken alone to listen to before the build.
+"""List the words of a day's dialogue that Kokoro may say wrong, each spoken alone to listen to before the build.
 
 usage: python3 news/words.py <day dir>
 
 Kokoro says a word from its dictionary, or guesses it from its letters when the word is not there: a name, a ticker,
-a new word. Only a guessed word can come out wrong ("Ethereum" as "ee-thuh-REE-um"). This reads both dialogues, the
-long form's and the Short's (as channel.json and channel-short.json name them), each word as it will be said once
-channel.json's "say" is applied, and lists every word not in the dictionary and not in channel.json's "checked",
-with the sounds Kokoro will give it. Each is spoken alone into <day>/words/<word>.wav, and all of them in turn, a
-pause after each, into <day>/words/all.wav.
+a new word ("Ethereum" as "ee-thuh-REE-um"). A word in capitals can come out wrong even from the dictionary: read as
+a word ("US" as "us") or spelt out ("YUBIT" as Y U B I T). This reads both dialogues, the long form's and the
+Short's (as channel.json and channel-short.json name them), each word as it will be said once channel.json's "say"
+is applied, and lists every word not in the dictionary and every word with two or more capitals, unless it is in
+channel.json's "checked", with the sounds Kokoro will give it. Each is spoken alone into <day>/words/<word>.wav, and
+all of them in turn, a pause after each, into <day>/words/all.wav.
 
 A word that sounds right goes in "checked" so it is not listed again; one that doesn't gets a "say" entry: a
 respelling ("WAXP": "Wax P") or its exact sounds ("Ethereum": "[Ethereum](/iːθˈɪəɹiəm/)").
@@ -18,17 +19,19 @@ import os, re, sys
 import build
 
 PAUSE = 1.2                            # seconds of silence after each word in all.wav
+CAPS = re.compile(r'[A-Z]\S*[A-Z]')    # two or more capitals in a word: a ticker or an abbreviation
 
 
 def guessed(text, british):
-    """The words in text not in Kokoro's dictionary, each once, in order. Read a line at a time, as Kokoro speaks
-    it (given a whole dialogue at once, the dictionary passes over a word's exact sounds and lists it)."""
+    """The words in text not in Kokoro's dictionary, and the words with two or more capitals, each once, in order.
+    Read a line at a time, as Kokoro speaks it (given a whole dialogue at once, the dictionary passes over a word's
+    exact sounds and lists it)."""
     from misaki import en
     g2p = en.G2P(trf=False, british=british, fallback=None)
     out = []
     for line in re.split(r'\n+', text):
         for t in g2p(line)[1] if line.strip() else []:
-            if t.phonemes is None and re.search(r'[A-Za-z]', t.text) and t.text not in out:
+            if t.text not in out and re.search(r'[A-Za-z]', t.text) and (t.phonemes is None or CAPS.search(t.text)):
                 out.append(t.text)
     return out
 

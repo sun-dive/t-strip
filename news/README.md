@@ -35,7 +35,7 @@ The kit finds the channel's folder by looking upward from the day's folder for `
 
 `channel.json` names: the frame `size`; the voice (`voice`, a Kokoro voice, and `kokoro`, where its model is kept);
 how words are said (`say`, e.g. `{"WAXP": "Wax P"}`, or a word's exact sounds, `{"Ethereum":
-"[Ethereum](/iːθˈɪəɹiəm/)"}`); the words heard and found right as Kokoro guesses them (`checked`, so `words.py` no
+"[Ethereum](/iːθˈɪəɹiəm/)"}`); the words heard and found right as Kokoro says them (`checked`, so `words.py` no
 longer lists them); the gap between lines; the presenter (`avatar`, her `clips`
 with each one's measured green, where she stands, her `moves`, and a `margin` of room at her sides, in the clips'
 pixels, for a hand reaching past a clip's edge once it is lined up); the icon, logo, lower third, figures bar, coins,
@@ -73,7 +73,7 @@ only the layers whose times, inputs or scripts changed, and links it into the up
 |---|---|
 | `build.py` | the timeline, and the video from it |
 | `speak.py` | a line spoken by Kokoro, with each sound's and word's time |
-| `words.py` | the day's words Kokoro has to guess (not in its dictionary), each spoken alone, to hear before the build |
+| `words.py` | the day's words Kokoro may say wrong (not in its dictionary, or in capitals), each spoken alone, to hear before the build |
 | `track.py` | the presenter's face, followed through a clip |
 | `mouth.py` | mouth shapes laid on a clip, timed to the speech |
 | `present.py` | the presenter as one transparent layer: her clips end to end, her mouth on, the green keyed out |
