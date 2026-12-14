@@ -16,7 +16,8 @@ their wording are that report's.
 | `rsvg-convert` (librsvg) | draws the text |
 | `ffmpeg`, with libx264, AAC and FFV1 | every clip and the videos |
 
-Its fonts are in `fonts/`, with their licences; the graphics draw with no others.
+Its fonts are in `fonts/`, with their licences; the graphics draw with no others, but for a character they lack (a
+coin's Chinese name), which the computer's own Noto Sans CJK SC draws.
 
 ## A channel
 

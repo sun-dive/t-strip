@@ -1,10 +1,12 @@
-"""Fonts: the ones a strip's packs keep in their fonts/ folders, and no others.
+"""Fonts: the ones a strip's packs keep in their fonts/ folders, and no others, but for a character they all lack.
 
 A pack keeps its TrueType fonts in fonts/, with their licences. The kit measures text with them: a line's width is
 the sum of its characters' advances (kerning is left out: it moves a line by a pixel or two, which the bubbles'
 padding absorbs). And it draws with them: rsvg-convert runs with a fontconfig of the kit's own that sees only these
 folders, with fixed rendering settings, so a strip draws the same on any computer. A drawing names a font by its
-family (font-family's first family found in the packs is the one used).
+family (font-family's first family found in the packs is the one used). A character the packs' fonts all lack (a
+coin's Chinese name) is drawn and measured with a family of the computer's own, named with also(): that text draws
+the same wherever the same family is installed.
 """
 import atexit
 import functools
@@ -12,11 +14,13 @@ import glob
 import os
 import shutil
 import struct
+import subprocess
 import tempfile
 
 from parts import StripError
 
 FOLDERS = []                # every pack's fonts/ folder, in the order the packs were named
+ALSO = []                   # (family, file, face): the computer's own fonts named with also(), in that order
 RENDERING = '''  <match target="font">
     <edit name="antialias" mode="assign"><bool>true</bool></edit>
     <edit name="hinting" mode="assign"><bool>true</bool></edit>
@@ -30,6 +34,24 @@ def add(folder):
     """A pack's fonts/ folder, if it has one."""
     if os.path.isdir(folder) and os.path.abspath(folder) not in FOLDERS:
         FOLDERS.append(os.path.abspath(folder))
+
+
+def also(family):
+    """A family of the computer's own fonts, for the characters the packs' fonts lack: they are drawn and measured
+    with it. Left out if the computer has no such family (fc-match finds another)."""
+    try:
+        found = subprocess.run(['fc-match', '-f', '%{family[0]}\t%{file}\t%{index}', family], capture_output=True,
+                               text=True, env={k: v for k, v in os.environ.items() if k != 'FONTCONFIG_FILE'}).stdout
+    except FileNotFoundError:
+        return
+    name, path, face = (found.split('\t') + ['', '', '0'])[:3]
+    if name.lower() == family.lower() and family not in [f for f, _, _ in ALSO]:
+        ALSO.append((family, path, int(face)))
+
+
+def extra():
+    """also()'s fonts, in order."""
+    return [font(path, face) for _, path, face in ALSO]
 
 
 @functools.lru_cache(None)
@@ -55,12 +77,16 @@ def font_file(family, bold):
 
 
 def config(path):
-    """A fontconfig file at path that sees only the packs' fonts, its cache beside it."""
-    dirs = ''.join(f'  <dir>{folder}</dir>\n' for folder in FOLDERS)
+    """A fontconfig file at path that sees only the packs' fonts, and also()'s families after every family named, its
+    cache beside it."""
+    folders = FOLDERS + list(dict.fromkeys(os.path.dirname(p) for _, p, _ in ALSO))
+    dirs = ''.join(f'  <dir>{folder}</dir>\n' for folder in folders)
+    after = ''.join(f'  <match target="pattern"><edit name="family" mode="append_last"><string>{family}</string>'
+                    f'</edit></match>\n' for family, _, _ in ALSO)
     with open(path, 'w', encoding='utf-8') as f:
         f.write(f'<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig>\n{dirs}'
                 f'  <cachedir>{os.path.join(os.path.dirname(os.path.abspath(path)), "fontcache")}</cachedir>\n'
-                f'{RENDERING}\n</fontconfig>\n')
+                f'{after}{RENDERING}\n</fontconfig>\n')
     return path
 
 
@@ -69,7 +95,7 @@ _made = {}
 
 def environment():
     """The environment rsvg-convert runs in: the system's, with the kit's own fontconfig."""
-    key = tuple(FOLDERS)
+    key = (tuple(FOLDERS), tuple(ALSO))
     if key not in _made:
         folder = tempfile.mkdtemp(prefix='kit-fonts-')
         atexit.register(shutil.rmtree, folder, True)
@@ -78,14 +104,16 @@ def environment():
 
 
 class Font:
-    """A TrueType font's family, weight, and advance widths (its name, OS/2, cmap format 4 and hmtx tables)."""
+    """A TrueType or OpenType font's family, weight, and advance widths (its name, OS/2, cmap format 4 and hmtx
+    tables); in a collection (.ttc), its face number face."""
 
-    def __init__(self, path):
+    def __init__(self, path, face=0):
         self.data = data = open(path, 'rb').read()
-        count = struct.unpack_from('>H', data, 4)[0]
+        start = struct.unpack_from('>I', data, 12 + 4 * face)[0] if data[:4] == b'ttcf' else 0
+        count = struct.unpack_from('>H', data, start + 4)[0]
         tables = {}
         for i in range(count):
-            tag, _, offset, _ = struct.unpack_from('>4sIII', data, 12 + 16 * i)
+            tag, _, offset, _ = struct.unpack_from('>4sIII', data, start + 12 + 16 * i)
             tables[tag.decode('latin-1')] = offset
         self.units = struct.unpack_from('>H', data, tables['head'] + 18)[0]
         self.metrics = struct.unpack_from('>H', data, tables['hhea'] + 34)[0]
@@ -143,12 +171,19 @@ class Font:
         return struct.unpack_from('>H', self.data, self.hmtx + 4 * index)[0]
 
     def width(self, text, size):
-        return sum(self.advance(self.glyph(c)) for c in text) * size / self.units
+        """The text's width at size; a character this font lacks is measured in the first of also()'s fonts that has
+        it, as that one draws it."""
+        units = 0.0
+        for c in text:
+            g = self.glyph(c)
+            other = None if g else next((o for o in extra() if o.glyph(c)), None)
+            units += other.advance(other.glyph(c)) * self.units / other.units if other else self.advance(g)
+        return units * size / self.units
 
 
 @functools.lru_cache(None)
-def font(path):
-    return Font(path)
+def font(path, face=0):
+    return Font(path, face)
 
 
 def text_width(text, family, size, bold=True):

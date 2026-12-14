@@ -21,7 +21,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import fonts as tfonts                 # noqa: E402  t-strip's fonts: advance widths, rsvg-convert's fontconfig
-tfonts.add(os.path.join(HERE, 'fonts'))  # draws with news/fonts only: the same on any computer
+tfonts.add(os.path.join(HERE, 'fonts'))  # draws with news/fonts: the same on any computer
+tfonts.also('Noto Sans CJK SC')        # and a character those lack (a coin's Chinese name) with the computer's own
 
 FPS = 24
 FONT = os.path.join(HERE, 'fonts', 'OpenSans-ExtraBold.ttf')
