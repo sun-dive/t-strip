@@ -3,7 +3,8 @@
 usage: python3 news/words.py <day dir>
 
 Kokoro says a word from its dictionary, or guesses it from its letters when the word is not there: a name, a ticker,
-a new word ("Ethereum" as "ee-thuh-REE-um"). A word in capitals can come out wrong even from the dictionary: read as
+a new word ("Ethereum" as "ee-thuh-REE-um"); a word in another script, by the names of its letters (雪球 as "Chinese
+letter, Chinese letter"). A word in capitals can come out wrong even from the dictionary: read as
 a word ("US" as "us") or spelt out ("YUBIT" as Y U B I T). This reads both dialogues, the long form's and the
 Short's (as channel.json and channel-short.json name them), each word as it will be said once channel.json's "say"
 is applied, and lists every word not in the dictionary and every word with two or more capitals, unless it is in
@@ -31,7 +32,7 @@ def guessed(text, british):
     out = []
     for line in re.split(r'\n+', text):
         for t in g2p(line)[1] if line.strip() else []:
-            if t.text not in out and re.search(r'[A-Za-z]', t.text) and (t.phonemes is None or CAPS.search(t.text)):
+            if t.text not in out and re.search(r'[^\W\d_]', t.text) and (t.phonemes is None or CAPS.search(t.text)):
                 out.append(t.text)
     return out
 
@@ -67,7 +68,7 @@ def main():
     every = []
     for w in words:
         audio = np.concatenate([r.audio.numpy() if hasattr(r.audio, 'numpy') else r.audio for r in pipe(w, voice=voice)])
-        file = os.path.join(out, re.sub(r'[^A-Za-z0-9_-]', '_', w) + '.wav')
+        file = os.path.join(out, re.sub(r'[^\w-]', '_', w) + '.wav')
         sf.write(file, audio, 24000)
         every += [audio, np.zeros(int(PAUSE * 24000), dtype=audio.dtype)]
         print(f'{w:16s} {pipe.g2p(w)[0]:24s} {os.path.relpath(file, day)}')
