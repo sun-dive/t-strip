@@ -32,6 +32,9 @@ Her moves: the opening move set in channel.json first (a wave; in the Short, no 
 thing as it appears (the coins, the figures bar, the launch), her hand out a moment after it does; gestures left and right in turn through the description; standing between, each
 standing clip slowed or sped (0.75 to 1.5 times) so the next move lands on time.
 Captions (the Short): the words as written, a few at a time below the picture, the word being said lit.
+Text the channel names as unsaid (channel.json's "unsaid", a regular expression, such as one for an abbreviation in
+brackets: "intellectual property (IP)") is shown, never said: left out of her speech, kept in the captions on the word
+before it.
 The thumbnail: a frame at random, seeded by the date and coin, from the stretch channel.json names (while the lower third is
 all the way up, or while she says the coin's gain), before the big icon goes; her eyes open and, if any frame there
 has it, her hand out, as avatar.json's "clips" lists them (poses.py measures them).
@@ -100,11 +103,37 @@ def spin(text, rng):
     return text
 
 
-def spoken(text, say):
-    """The text as it is to be said: each word in say replaced by how it sounds."""
+def spoken(text, say, unsaid=None):
+    """The text as it is to be said: what unsaid matches (a regular expression) left out, each word in say replaced
+    by how it sounds."""
+    if unsaid:
+        text = re.sub(unsaid, '', text)
     for word, sound in say.items():
         text = re.sub(rf'\b{re.escape(word)}\b', sound, text)
     return text
+
+
+def shown(text, words, unsaid=None):
+    """One paragraph's caption words with what unsaid matched put back on the word before it in the text: with
+    "(IP)" unsaid, "property" becomes "property (IP)", "Index," "Index (IPL),", and a caption word of several written
+    words (said as one, as say gives it) "property (IP) rights"."""
+    if not unsaid:
+        return words
+    bare = lambda w: re.sub(r'\W+', '', w).lower()          # noqa: E731
+    out = [[w[0].split(' '), *w[1:]] for w in words]        # each caption word as its written words
+    places = [(k, p) for k, w in enumerate(out) for p in range(len(w[0]))]
+    said = [bare(out[k][0][p]) for k, p in places]
+    for m in re.finditer(unsaid, text):
+        before = [bare(w) for w in re.sub(unsaid, '', text[:m.start()]).split()]
+        same = [i for i, b in enumerate(said) if before and b == before[-1]]
+        n = before.count(before[-1]) if before else 0       # it follows the n-th such word
+        if not 0 < n <= len(same):
+            print(f'captions: no word to put {m.group(0).strip()} on', file=sys.stderr)
+            continue
+        k, p = places[same[n - 1]]
+        word, stop = re.match(r'(.*?)([.,!?;:]*)$', out[k][0][p], re.S).groups()
+        out[k][0][p] = f'{word} {m.group(0).strip()}{stop}'
+    return [[' '.join(w[0]), *w[1:]] for w in out]
 
 
 def words_of(speech):
@@ -157,7 +186,7 @@ def plan(day, waxp_usd, fmt):
     env = dict(os.environ, HF_HOME=path(ch['kokoro']), HF_HUB_OFFLINE='1')    # Kokoro's model, kept by the channel
     said, t = [], ch['lead']
     for i, text in enumerate(paras):
-        say = spoken(text, ch['say'])
+        say = spoken(text, ch['say'], ch.get('unsaid'))
         stem = os.path.join(out, 'speech', f'{i:02d}-' + hashlib.sha1(say.encode()).hexdigest()[:8])
         if not os.path.exists(stem + '.json'):
             run(PY, code('speak.py'), say, stem, ch['voice'], env=env)
@@ -318,8 +347,9 @@ def plan(day, waxp_usd, fmt):
         if wipe is not None and ch.get('music') else None,
         'frame': ch.get('frame'),
         'captions': {**ch['captions'], 'size': ch['frame']['size'], 'length': round(length, 3),
-                     'words': written([[x, round(a + s['at'], 3), round(b + s['at'], 3)]
-                                       for s in said for x, a, b in s['speech']['words']], ch['say'])}
+                     'words': [w for s in said for w in shown(s['text'], written(
+                         [[x, round(a + s['at'], 3), round(b + s['at'], 3)] for x, a, b in s['speech']['words']],
+                         ch['say']), ch.get('unsaid'))]}
         if ch.get('captions') else None,
     }
     json.dump(tl, open(os.path.join(out, 'timeline.json'), 'w'), indent=1)
@@ -328,6 +358,9 @@ def plan(day, waxp_usd, fmt):
           f'description {desc[0]:.2f}-{desc[1]:.2f} s; launch {launch} s; end {wipe} s; video {length:.2f} s; '
           f'lower third and icon out {said_gain:.2f} s')
     print('moves:', ' '.join(f'{n}@{s:.1f}' + (f'x{122 / k:.2f}' if k != 122 else '') for n, s, k in clips))
+    if ch.get('unsaid'):
+        unsaid = [m.group(0).strip() for p in paras for m in re.finditer(ch['unsaid'], p)]
+        print('shown, not said:', ', '.join(unsaid) or 'nothing')
     if th:
         print(f'thumbnail: frame {thumb} ({thumb / FPS:.2f} s) of {len(window)} from {t0:.2f}-{t1:.2f} s; '
               f'{len(eyes_open)} with her eyes open, {len(hand_out)} of them with her hand out')

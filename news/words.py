@@ -53,7 +53,7 @@ def main():
             continue
         f = os.path.join(day, build.config(fmt).get('dialogue', 'dialogue.txt'))
         if os.path.isfile(f):
-            text += build.spoken(open(f).read(), ch['say']) + '\n'
+            text += build.spoken(open(f).read(), ch['say'], ch.get('unsaid')) + '\n'
     words = [w for w in guessed(text, voice[0] == 'b') if w not in checked]
     if not words:
         print("every word is in Kokoro's dictionary, in \"say\" or in \"checked\"")
